@@ -1,5 +1,5 @@
 # TechVault Single-Container Reverse Proxy for Railway
-# Railway terminates TLS at its edge and forwards traffic to $PORT.
+# Uses mutually exclusive `handle` blocks so `try_files` never rewrites backend routes.
 {
     auto_https off
     admin off
@@ -8,16 +8,23 @@
 :{$PORT:8080} {
     encode gzip zstd
 
-    # Reflex backend WebSockets, session exchange, file uploads, and health API
     @backend {
         path /_event /_event/* /_reflex/* /_upload /_upload/* /_health /ping /api/*
     }
-    reverse_proxy @backend 127.0.0.1:8000
 
-    # Pre-compiled React/Vite frontend bundle
-    root * /srv/frontend
-    try_files {path} {path}.html /index.html
-    file_server
+    handle @backend {
+        reverse_proxy 127.0.0.1:8000 {
+            header_up Host {http.request.host}
+            header_up X-Forwarded-Host {http.request.host}
+            header_up X-Forwarded-Proto https
+        }
+    }
+
+    handle {
+        root * /srv/frontend
+        try_files {path} {path}.html /index.html
+        file_server
+    }
 
     header {
         X-Content-Type-Options "nosniff"
@@ -25,4 +32,3 @@
         Referrer-Policy "strict-origin-when-cross-origin"
     }
 }
-

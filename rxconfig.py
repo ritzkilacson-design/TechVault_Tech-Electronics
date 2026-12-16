@@ -5,6 +5,17 @@ _extra_kwargs = {}
 if os.getenv("API_URL"):
     _extra_kwargs["api_url"] = os.getenv("API_URL")
 
+_railway_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+if _railway_domain:
+    _extra_kwargs["deploy_url"] = f"https://{_railway_domain}"
+    _extra_kwargs["cors_allowed_origins"] = [
+        f"https://{_railway_domain}",
+        "http://localhost:3000",
+        "http://localhost:3001",
+    ]
+else:
+    _extra_kwargs["cors_allowed_origins"] = ["*"]
+
 config = rx.Config(
     app_name="techvault",
     db_url=os.getenv("DATABASE_URL", "sqlite:///techvault.db"),
