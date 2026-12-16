@@ -1,0 +1,32 @@
+assets/external/
+.states
+.web
+# Reflex generated build & runtime files
+.web/
+reflex.lock/
+uploaded_files/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment variables
+.env
+.env.local
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

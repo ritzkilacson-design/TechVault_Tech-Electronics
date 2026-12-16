@@ -1,0 +1,32 @@
+# TechVault Production Reverse Proxy (Caddy — Docker Compose)
+#
+# For automatic HTTPS with Let's Encrypt in production, replace `:80` below
+# with your domain name (e.g., `inventory.yourdomain.com`) and point DNS A/AAAA
+# records to this server. Caddy will automatically provision and renew TLS certs.
+
+:80 {
+    encode gzip zstd
+
+    # Backend API, Reflex WebSocket events, session exchange, health, and uploads
+    @backend {
+        path /_event /_event/* /_reflex/* /_upload /_upload/* /_health /ping /api/*
+    }
+    reverse_proxy @backend backend:8000 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+
+    # Compiled static frontend SPA
+    root * /srv/frontend
+    try_files {path} {path}.html /index.html
+    file_server
+
+    # Security headers
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}

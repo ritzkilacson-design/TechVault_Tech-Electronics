@@ -1,0 +1,51 @@
+# TechVault — Single-Container Production Dockerfile for Railway
+# Bundles Reflex Python backend + compiled static frontend + Caddy reverse proxy.
+FROM caddy:2-alpine AS caddy_bin
+
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    APP_ENV=production \
+    LOG_LEVEL=INFO \
+    DATABASE_URL=sqlite:////app/data/techvault.db \
+    API_URL=http://localhost:8000
+
+WORKDIR /app
+
+# Install runtime utilities + Node.js (used by Reflex frontend export)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    unzip \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy static Caddy binary from official image
+COPY --from=caddy_bin /usr/bin/caddy /usr/bin/caddy
+
+# Install Python dependencies
+COPY requirements.txt .
+RUN pip install --upgrade pip && pip install -r requirements.txt
+
+# Copy application source
+COPY rxconfig.py .
+COPY techvault/ ./techvault/
+COPY Caddyfile.railway /etc/caddy/Caddyfile
+COPY start-railway.sh /app/start-railway.sh
+
+# Ensure Unix line endings and executable permissions on entrypoint
+RUN sed -i 's/\r$//' /app/start-railway.sh && chmod +x /app/start-railway.sh
+
+# Build static production frontend (Reflex auto-rewrites localhost -> Railway HTTPS domain)
+RUN reflex init && reflex export --frontend-only --no-zip \
+    && mkdir -p /srv/frontend \
+    && cp -r .web/build/client/* /srv/frontend/
+
+# Prepare persistent data directory (mount a Railway Volume at /app/data)
+RUN mkdir -p /app/data/uploaded_files
+
+EXPOSE 8080
+
+CMD ["/app/start-railway.sh"]
+
