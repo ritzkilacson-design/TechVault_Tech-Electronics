@@ -37,13 +37,14 @@ COPY start-railway.sh /app/start-railway.sh
 # Ensure Unix line endings and executable permissions on entrypoint
 RUN sed -i 's/\r$//' /app/start-railway.sh && chmod +x /app/start-railway.sh
 
+# Prepare persistent data directory BEFORE reflex export (mount a Railway Volume at /app/data)
+RUN mkdir -p /app/data/uploaded_files
+
 # Build static production frontend (Reflex auto-rewrites localhost -> Railway HTTPS domain)
 RUN reflex init && reflex export --frontend-only --no-zip \
     && mkdir -p /srv/frontend \
-    && cp -r .web/build/client/* /srv/frontend/
-
-# Prepare persistent data directory (mount a Railway Volume at /app/data)
-RUN mkdir -p /app/data/uploaded_files
+    && cp -r .web/build/client/* /srv/frontend/ \
+    && rm -f /app/data/techvault.db
 
 EXPOSE 8080
 

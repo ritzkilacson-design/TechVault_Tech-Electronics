@@ -8,6 +8,7 @@ import json
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Optional
 
 from pydantic import BaseModel
@@ -17,7 +18,20 @@ from sqlmodel import Field, Session, SQLModel, create_engine, select
 from techvault.logging_config import logger
 
 
+def _ensure_sqlite_parent_dir(db_url: str) -> None:
+    """Ensure the parent directory exists for SQLite file URLs."""
+    if not db_url.startswith("sqlite:///"):
+        return
+    raw_path = db_url[len("sqlite:///") :]
+    if not raw_path or raw_path == ":memory:":
+        return
+    parent = Path(raw_path).parent
+    if str(parent) not in ("", "."):
+        parent.mkdir(parents=True, exist_ok=True)
+
+
 _DB_URL = os.getenv("DATABASE_URL", "sqlite:///techvault.db")
+_ensure_sqlite_parent_dir(_DB_URL)
 _CONNECT_ARGS = {"check_same_thread": False} if _DB_URL.startswith("sqlite") else {}
 engine = create_engine(_DB_URL, connect_args=_CONNECT_ARGS)
 

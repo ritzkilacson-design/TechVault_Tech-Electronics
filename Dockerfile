@@ -22,15 +22,17 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 COPY rxconfig.py .
 COPY techvault/ ./techvault/
 
+# Persistent directory for SQLite database
+RUN mkdir -p /app/data
+
 # Build production static frontend bundle into /srv/frontend for Caddy/Nginx
 ARG API_URL=http://localhost:8080
 ENV API_URL=${API_URL}
 RUN reflex init && reflex export --frontend-only --no-zip \
     && mkdir -p /srv/frontend \
-    && cp -r .web/build/client/* /srv/frontend/
+    && cp -r .web/build/client/* /srv/frontend/ \
+    && rm -f /app/data/techvault.db
 
-# Persistent directory for SQLite database
-RUN mkdir -p /app/data
 VOLUME ["/app/data"]
 
 EXPOSE 8000
